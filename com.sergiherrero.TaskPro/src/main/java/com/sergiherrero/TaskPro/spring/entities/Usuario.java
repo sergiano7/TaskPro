@@ -5,10 +5,10 @@ import java.util.*;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 @Getter
@@ -16,134 +16,68 @@ import org.springframework.security.core.userdetails.UserDetails;
 @Entity
 @Table(name = "usuarios")
 public class Usuario implements UserDetails {
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long usuarioID;
 
-	private String nombre;
-	private String apellidos;
-	private LocalDateTime fechaRegistro;
-	private String nombreUsuario;
-	private String contrasena;
-	private String correo;
-	private boolean perfilPublicoPrivado;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long usuarioID;
 
-	@OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
-	@JsonIgnore
-	private List<Post> posts;
+    private String nombre;
+    private String apellidos;
+    private LocalDateTime fechaRegistro;
+    private String nombreUsuario;
+    private String contrasena;
+    private String correo;
 
+    @Enumerated(EnumType.STRING)
+    private RolUsuario rol = RolUsuario.BARBERO;
 
-	@OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
-	@JsonIgnore
-	private List<Tarea> tareas = new ArrayList<>();
+    @OneToMany(mappedBy = "barbero", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<Cita> citas = new ArrayList<>();
 
-	@OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
-	@JsonIgnore
-	private List<Habito> habitos = new ArrayList<>();
+    @Override
+    public int hashCode() {
+        return Objects.hash(usuarioID);
+    }
 
-	// Usuarios que siguen al usuario actual
-	@ManyToMany
-	@JoinTable(
-		name = "seguidores", // Nombre de la tabla de unión
-		joinColumns = @JoinColumn(name = "usuario_id", referencedColumnName = "usuarioID"), // Usuario actual (quien es seguido)
-		inverseJoinColumns = @JoinColumn(name = "seguidor_id", referencedColumnName = "usuarioID") // El seguidor
-	)
-	@JsonIgnore
-	private Set<Usuario> seguidores = new HashSet<>();
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof Usuario other)) return false;
+        return Objects.equals(usuarioID, other.usuarioID);
+    }
 
-	// Usuarios que el usuario actual sigue
-	@ManyToMany
-	@JoinTable(
-		name = "seguidores", // Apunta a la misma tabla de unión
-		joinColumns = @JoinColumn(name = "seguidor_id", referencedColumnName = "usuarioID"), // El seguidor (usuario actual)
-		inverseJoinColumns = @JoinColumn(name = "usuario_id", referencedColumnName = "usuarioID") // Quien es seguido
-	)
-	@JsonIgnore
-	private Set<Usuario> seguidos = new HashSet<>();
+    @Override
+    @JsonIgnore
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority("ROLE_" + rol.name()));
+    }
 
-	// Métodos para manejar la relación bidireccional
-	public void addHabito(Habito habito) {
-		habitos.add(habito);
-		habito.setUsuario(this);
-	}
+    @Override
+    @JsonIgnore
+    public String getPassword() {
+        return contrasena;
+    }
 
-	public void removeHabito(Habito habito) {
-		habitos.remove(habito);
-		habito.setUsuario(null);
-	}
+    @Override
+    @JsonIgnore
+    public String getUsername() {
+        return nombreUsuario;
+    }
 
-	public void addPost(Post post) {
-		posts.add(post);
-		post.setUsuario(this);
-	}
+    @Override
+    @JsonIgnore
+    public boolean isAccountNonExpired() { return true; }
 
-	public void removePost(Post post) {
-		posts.remove(post);
-		post.setUsuario(null);
-	}
+    @Override
+    @JsonIgnore
+    public boolean isAccountNonLocked() { return true; }
 
-	public void addTarea(Tarea tarea) {
-		tareas.add(tarea);
-		tarea.setUsuario(this);
-	}
+    @Override
+    @JsonIgnore
+    public boolean isCredentialsNonExpired() { return true; }
 
-	public void removeTarea(Tarea tarea) {
-		tareas.remove(tarea);
-		tarea.setUsuario(null);
-	}
-	@Override
-	public int hashCode() {
-		return Objects.hash(usuarioID);
-	}
-
-	@Override
-	public boolean equals(Object obj) {
-		if (this == obj)
-			return true;
-		if (!(obj instanceof Usuario other))
-			return false;
-		return Objects.equals(usuarioID, other.usuarioID);
-	}
-
-	@Override
-	@JsonIgnore
-	public Collection<? extends GrantedAuthority> getAuthorities() {
-		return List.of();
-	}
-
-	@Override
-	@JsonIgnore
-	public String getPassword() {
-		return contrasena;
-	}
-
-	@Override
-	@JsonIgnore
-	public String getUsername() {
-		return nombreUsuario;
-	}
-
-	@Override
-	@JsonIgnore
-	public boolean isAccountNonExpired() {
-		return true;
-	}
-
-	@Override
-	@JsonIgnore
-	public boolean isAccountNonLocked() {
-		return true;
-	}
-
-	@Override
-	@JsonIgnore
-	public boolean isCredentialsNonExpired() {
-		return true;
-	}
-
-	@Override
-	@JsonIgnore
-	public boolean isEnabled() {
-		return true;
-	}
+    @Override
+    @JsonIgnore
+    public boolean isEnabled() { return true; }
 }
